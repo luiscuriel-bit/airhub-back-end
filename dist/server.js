@@ -3,13 +3,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-const dotenv_1 = __importDefault(require("dotenv"));
+require("dotenv/config");
 const mongoose_1 = __importDefault(require("mongoose"));
 const http_1 = require("http");
 const socket_io_1 = require("socket.io");
-const errorMiddleware_1 = require("./middleware/errorMiddleware");
 const app_1 = __importDefault(require("./app"));
-dotenv_1.default.config();
 const httpServer = (0, http_1.createServer)(app_1.default);
 const io = new socket_io_1.Server(httpServer, {
     cors: {
@@ -66,8 +64,6 @@ process.on('SIGINT', async () => {
     console.log('MongoDB connection closed due to program termination.');
     process.exit(0);
 });
-// Error Middleware (Must be last)
-app_1.default.use(errorMiddleware_1.globalErrorHandler);
 // Server
 const port = process.env.PORT || 3000;
 httpServer.listen(port, () => {

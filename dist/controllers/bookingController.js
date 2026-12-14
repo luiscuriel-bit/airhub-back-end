@@ -13,21 +13,21 @@ const createBooking = async (req, res) => {
     if (!flightId) {
         return (0, responseHandler_1.sendError)(res, 400, new Error('Flight ID is required.'));
     }
-    const flight = await flight_1.default.findById(flightId);
+    const flight = await flight_1.default.findOneAndUpdate({
+        _id: flightId,
+        availableSeats: { $gt: 0 },
+    }, {
+        $inc: { availableSeats: -1 },
+        $push: { passengers: req.user._id },
+    }, { new: true });
     if (!flight) {
-        return (0, responseHandler_1.sendError)(res, 404, new Error('Flight not found.'));
-    }
-    if (flight.availableSeats <= 0) {
         return (0, responseHandler_1.sendError)(res, 409, new Error('No available seats on this flight.'));
     }
     const booking = await booking_1.default.create({
         flight: flight._id,
         passenger: req.user._id,
-        seatNumber: (flight.passengers.length + 1).toString(),
+        seatNumber: flight.passengers.length.toString(),
     });
-    flight.passengers.push(req.user._id);
-    flight.availableSeats -= 1;
-    await flight.save();
     req.app.get('io').emit('flight:updated', flight);
     await user_1.default.findByIdAndUpdate(req.user._id, { $push: { bookings: booking._id } }, { new: true });
     return (0, responseHandler_1.sendSuccess)(res, 201, booking);
@@ -47,14 +47,28 @@ const getBookingById = async (req, res) => {
     if (!booking) {
         return (0, responseHandler_1.sendError)(res, 404, new Error('Booking not found.'));
     }
+    if (!(booking?.passenger._id.toString() === req.user._id.toString() || req.user.role === 'admin')) {
+        return (0, responseHandler_1.sendError)(res, 403, 'Not authorized to view this booking.');
+    }
     return (0, responseHandler_1.sendSuccess)(res, 200, booking);
 };
 exports.getBookingById = getBookingById;
 const deleteBooking = async (req, res) => {
-    const booking = await booking_1.default.findByIdAndDelete(req.params.bookingId);
+    const booking = await booking_1.default.findById(req.params.bookingId);
     if (!booking) {
         return (0, responseHandler_1.sendError)(res, 404, new Error('Booking not found.'));
     }
+    if (!(booking.passenger.toString() === req.user._id.toString() || req.user.role === 'admin')) {
+        return (0, responseHandler_1.sendError)(res, 403, new Error('Not authorized to delete this booking.'));
+    }
+    await booking_1.default.findByIdAndDelete(booking._id);
+    await flight_1.default.findByIdAndUpdate(booking.flight, {
+        $inc: { availableSeats: 1 },
+        $pull: { passengers: booking.passenger },
+    });
+    await user_1.default.findByIdAndUpdate(booking.passenger, {
+        $pull: { bookings: booking._id },
+    });
     return (0, responseHandler_1.sendSuccess)(res, 200, booking);
 };
 exports.deleteBooking = deleteBooking;

@@ -1,6 +1,9 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import rateLimit from 'express-rate-limit';
 import { globalErrorHandler } from './middleware/errorMiddleware';
 
 import authRoutes from './routes/authRoutes';
@@ -10,6 +13,12 @@ import adminRoutes from './routes/adminRoutes';
 import verifyToken from './middleware/verify-token';
 
 const app = express();
+
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    skip: () => process.env.NODE_ENV === 'test',
+})
 
 const silentIo = {emit: () => {}};
 app.set('io', silentIo);
@@ -28,11 +37,15 @@ const corsOptions: cors.CorsOptions = {
     credentials: true,
 };
 
+app.use(helmet());
+if (process.env.NODE_ENV !== 'test'){
+    app.use(morgan('dev'));
+}
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
 
-app.use('/auth', authRoutes);
+app.use('/auth', authLimiter, authRoutes);
 app.use('/flights', flightRoutes);
 app.use(verifyToken as any);
 app.use('/bookings', bookingRoutes);

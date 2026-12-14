@@ -15,10 +15,10 @@ const signup = async (req, res) => {
     if (existingUser) {
         return (0, responseHandler_1.sendError)(res, 400, new Error('Username is already in use.'));
     }
-    const { username, firstName, lastName, email, password, role } = req.body;
+    const { username, firstName, lastName, email, password } = req.body;
     const user = await user_1.default.create({
-        username, firstName, lastName, email, role,
-        password: bcrypt_1.default.hashSync(password, SALT_LENGTH),
+        username, firstName, lastName, email, role: 'passenger',
+        password: await bcrypt_1.default.hash(password, SALT_LENGTH),
     });
     const accessToken = (0, tokenUtils_1.generateAccessToken)(user);
     // Set access token as HttpOnly cookie
@@ -51,7 +51,7 @@ const signin = async (req, res) => {
     if (!user) {
         return (0, responseHandler_1.sendError)(res, 404, new Error('User not found.'));
     }
-    if (!bcrypt_1.default.compareSync(req.body.password, user.password)) {
+    if (!(await bcrypt_1.default.compare(req.body.password, user.password))) {
         return (0, responseHandler_1.sendError)(res, 401, new Error('Invalid username or password.'));
     }
     const accessToken = (0, tokenUtils_1.generateAccessToken)(user);
