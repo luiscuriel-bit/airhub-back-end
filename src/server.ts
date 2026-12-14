@@ -1,24 +1,10 @@
-import dotenv from 'dotenv';
-dotenv.config();
-
-import express from 'express';
+import 'dotenv/config';
 import mongoose from 'mongoose';
-import cookieParser from 'cookie-parser';
-import cors from 'cors';
 import { createServer } from 'http';
 import { Server } from 'socket.io'
-import { globalErrorHandler } from './middleware/errorMiddleware';
+import app from './app';
 
-// Routes
-import authRoutes from './routes/authRoutes';
-import flightRoutes from './routes/flightRoutes';
-import bookingRoutes from './routes/bookingRoutes';
-import adminRoutes from './routes/adminRoutes';
-import verifyToken from './middleware/verify-token';
-
-const app = express();
 const httpServer = createServer(app);
-
 const io = new Server(httpServer, {
     cors: {
         origin: process.env.ALLOWED_ORIGINS?.split(',') || [],
@@ -29,14 +15,16 @@ const io = new Server(httpServer, {
 io.on('connection', socket => {
     if (process.env.NODE_ENV !== 'production') {
         console.log('User connected to sockets:', socket.id);
-    };
+    }
 
     socket.on('disconnect', () => {
-        if (process.env.NODE_ENV !== 'production') {
+        if (process.env.NODE_ENV !== 'production'){
             console.log('User disconnected from socket');
         }
-    })
-})
+    });
+});
+
+app.set('io', io);
 
 // MongoDB connection
 const connectDB = async (): Promise<void> => {
@@ -79,39 +67,6 @@ process.on('SIGINT', async () => {
     console.log('MongoDB connection closed due to program termination.');
     process.exit(0);
 });
-
-const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [];
-
-const corsOptions: cors.CorsOptions = {
-    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-        if (!origin || allowedOrigins.includes(origin)) {
-            callback(null, true);
-        } else {
-            if (process.env.NODE_ENV !== 'production') {
-                console.warn(`Blocked by CORS: ${origin}`);
-            }
-            callback(new Error('Not allowed by CORS'), false);
-        }
-    },
-    credentials: true,
-};
-
-app.set('io', io);
-
-// Middlewares
-app.use(cors(corsOptions));
-app.use(express.json());
-app.use(cookieParser());
-
-// Routes
-app.use('/auth', authRoutes);
-app.use('/flights', flightRoutes);
-app.use(verifyToken as any);
-app.use('/bookings', bookingRoutes);
-app.use('/admin', adminRoutes);
-
-// Error Middleware (Must be last)
-app.use(globalErrorHandler);
 
 // Server
 const port = process.env.PORT || 3000;

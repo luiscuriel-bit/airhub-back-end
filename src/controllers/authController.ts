@@ -14,10 +14,10 @@ export const signup = async (req: Request, res: Response) => {
         return sendError(res, 400, new Error('Username is already in use.'));
     }
 
-    const { username, firstName, lastName, email, password, role } = (req as any).body;
+    const { username, firstName, lastName, email, password } = (req as any).body;
 
     const user = await User.create({
-        username, firstName, lastName, email, role,
+        username, firstName, lastName, email, role: 'passenger',
         password: bcrypt.hashSync(password, SALT_LENGTH),
     });
 
