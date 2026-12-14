@@ -6,13 +6,14 @@ import mongoose from 'mongoose';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { createServer } from 'http';
-import {Server} from 'socket.io'
+import { Server } from 'socket.io'
 import { globalErrorHandler } from './middleware/errorMiddleware';
 
 // Routes
 import authRoutes from './routes/authRoutes';
 import flightRoutes from './routes/flightRoutes';
 import bookingRoutes from './routes/bookingRoutes';
+import adminRoutes from './routes/adminRoutes';
 import verifyToken from './middleware/verify-token';
 
 const app = express();
@@ -26,12 +27,12 @@ const io = new Server(httpServer, {
 });
 
 io.on('connection', socket => {
-    if (process.env.NODE_ENV !== 'production'){
+    if (process.env.NODE_ENV !== 'production') {
         console.log('User connected to sockets:', socket.id);
     };
 
     socket.on('disconnect', () => {
-        if(process.env.NODE_ENV !== 'production'){
+        if (process.env.NODE_ENV !== 'production') {
             console.log('User disconnected from socket');
         }
     })
@@ -107,6 +108,7 @@ app.use('/auth', authRoutes);
 app.use('/flights', flightRoutes);
 app.use(verifyToken as any);
 app.use('/bookings', bookingRoutes);
+app.use('/admin', adminRoutes);
 
 // Error Middleware (Must be last)
 app.use(globalErrorHandler);
