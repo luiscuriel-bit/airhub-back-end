@@ -14,11 +14,11 @@ export const signup = async (req: Request, res: Response) => {
         return sendError(res, 400, new Error('Username is already in use.'));
     }
 
-    const { username, firstName, lastName, email, password, role } = (req as any).body;
+    const { username, firstName, lastName, email, password } = (req as any).body;
 
     const user = await User.create({
-        username, firstName, lastName, email, role,
-        password: bcrypt.hashSync(password, SALT_LENGTH),
+        username, firstName, lastName, email, role: 'passenger',
+        password: await bcrypt.hash(password, SALT_LENGTH),
     });
 
     const accessToken = generateAccessToken(user);
@@ -55,7 +55,7 @@ export const signin = async (req: Request, res: Response) => {
     if (!user) {
         return sendError(res, 404, new Error('User not found.'));
     }
-    if (!bcrypt.compareSync((req as any).body.password, user.password)) {
+    if (!(await bcrypt.compare((req as any).body.password, user.password))) {
         return sendError(res, 401, new Error('Invalid username or password.'));
     }
 
